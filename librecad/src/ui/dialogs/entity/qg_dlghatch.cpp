@@ -60,6 +60,7 @@ void QG_DlgHatch::init() {
     m_preview = std::make_unique<RS_EntityContainer>();
     gvPreview->setContainer(m_preview.get());
     gvPreview->getViewPort()->setBorders(15,15,15,15);
+    gvPreview->setOpenGLEnabled(false);
     gvPreview->initView();
     gvPreview->addScrollbars();
     gvPreview->loadSettings();

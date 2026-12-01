@@ -302,11 +302,16 @@ bool dxfReaderAscii::readLine(const char*& outBeg, const char*& outEnd) {
         m_pos = 0;
         if (m_end == 0) {
             m_eof = true;
-            if (!m_lineScratch.empty() && m_lineScratch.back() == '\r') {
-                m_lineScratch.pop_back();
+            if (!m_lineScratch.empty()) {
+                if (m_lineScratch.back() == '\r') {
+                    m_lineScratch.pop_back();
+                }
+                outBeg = m_lineScratch.data();
+                outEnd = outBeg + m_lineScratch.size();
+                return true;
             }
-            outBeg = m_lineScratch.data();
-            outEnd = outBeg + m_lineScratch.size();
+            outBeg = nullptr;
+            outEnd = nullptr;
             return false;
         }
 

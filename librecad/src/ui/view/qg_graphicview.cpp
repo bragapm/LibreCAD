@@ -356,6 +356,7 @@ QG_GraphicView::QG_GraphicView(QWidget* parent, RS_Document* doc, LC_ActionConte
 
 void QG_GraphicView::initView() {
 #ifdef OPENGLACTIVE
+    initOpenGLIfSupported();
     if (isUsingOpenGL() && getOpenGLWidget() != nullptr) {
         getOpenGLWidget()->setGeometry(0, 0, getWidth(), getHeight());
         getOpenGLWidget()->lower();
@@ -700,7 +701,7 @@ bool QG_GraphicView::event(QEvent *event){
             QPointF g = mapFromGlobal(nge->globalPosition().toPoint());
             RS_Vector mouse = getViewPort()->toWorldFromUi(g.x(), g.y());
 #ifdef OPENGLACTIVE
-            if (m_zoomDebounceTimer != nullptr) {
+            if (isUsingOpenGL() && m_zoomDebounceTimer != nullptr) {
                 if (getViewPort() != nullptr) {
                     getViewPort()->setFastZooming(true);
                 }
@@ -913,7 +914,7 @@ void QG_GraphicView::wheelEvent(QWheelEvent *e) {
 
                 double zoomFactor = 1. + std::abs(v);
 #ifdef OPENGLACTIVE
-                if (m_zoomDebounceTimer != nullptr) {
+                if (isUsingOpenGL() && m_zoomDebounceTimer != nullptr) {
                     if (getViewPort() != nullptr) {
                         getViewPort()->setFastZooming(true);
                     }
@@ -1019,7 +1020,7 @@ void QG_GraphicView::wheelEvent(QWheelEvent *e) {
         const QPoint delta = viewCenter - uiEventPosition.toPoint();
 
 #ifdef OPENGLACTIVE
-        if (m_zoomDebounceTimer != nullptr) {
+        if (isUsingOpenGL() && m_zoomDebounceTimer != nullptr) {
             if (getViewPort() != nullptr) {
                 getViewPort()->setFastZooming(true);
             }

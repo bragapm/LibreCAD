@@ -39,6 +39,7 @@ public:
     RS_Document* getDocument() const { return m_document; }
 
 protected:
+    bool supportsOpenGL() const override { return false; }
     void createViewRenderer() override;
 
 private:

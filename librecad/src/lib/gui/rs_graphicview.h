@@ -181,6 +181,8 @@ public:
     void notifyNoActiveAction();
 
     static bool detectGpuCapability();
+    void setOpenGLEnabled(bool enabled) { m_openGLEnabled = enabled; }
+    bool isOpenGLEnabled() const { return m_openGLEnabled; }
     bool isUsingOpenGL() const { return m_useOpenGL; }
     QOpenGLWidget* getOpenGLWidget() const { return m_glWidget; }
     QPaintDevice* getPaintDevice();
@@ -192,6 +194,8 @@ signals:
 
     void currentActionChanged(RS_ActionInterface* action);
 protected:
+    virtual bool supportsOpenGL() const { return m_openGLEnabled; }
+    void initOpenGLIfSupported();
     virtual void initializeGL();
     virtual void resizeGL(int w, int h);
     virtual void paintGL();
@@ -229,6 +233,7 @@ private:
     bool showEntityDescriptionOnHover = false;
     bool m_panOnZoom = false;
     bool m_skipFirstZoom = false;
+    bool m_openGLEnabled = true;
     bool m_useOpenGL = false;
     QOpenGLWidget* m_glWidget = nullptr;
     const RS_LineTypePattern *getPattern(RS2::LineType t);

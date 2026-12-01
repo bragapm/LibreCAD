@@ -44,6 +44,7 @@ public:
     RS2::DrawingMode getDrawingMode() const;
 
 protected:
+    bool supportsOpenGL() const override { return false; }
     void createViewRenderer() override;
 };
 

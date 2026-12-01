@@ -198,21 +198,16 @@ RS_GraphicView::RS_GraphicView(QWidget *parent, Qt::WindowFlags f)
     , defaultSnapMode{std::make_unique<RS_SnapMode>()}
     , infoCursorOverlayPreferences{std::make_unique<LC_InfoCursorOverlayPrefs>()}{
     m_viewport->addViewportListener(this);
+}
 
-
+void RS_GraphicView::initOpenGLIfSupported() {
 #ifdef OPENGLACTIVE
-    if (detectGpuCapability()) {
+    if (!m_useOpenGL && m_glWidget == nullptr && supportsOpenGL() && detectGpuCapability()) {
         m_useOpenGL = true;
         m_glWidget = new LC_OpenGLCanvas(this);
-        m_glWidget->setGeometry(rect());
+        m_glWidget->setGeometry(0, 0, getWidth(), getHeight());
         m_glWidget->lower();
-    } else {
-        m_useOpenGL = false;
-        m_glWidget = nullptr;
     }
-#else
-    m_useOpenGL = false;
-    m_glWidget = nullptr;
 #endif
 }
 

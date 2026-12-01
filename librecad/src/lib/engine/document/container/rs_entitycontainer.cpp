@@ -24,6 +24,7 @@
 **
 **********************************************************************/
 
+#include <cmath>
 #include <QList>
 #include <iostream>
 #include "rs_entitycontainer.h"
@@ -67,6 +68,49 @@ namespace {
                 return false;
         }
     }
+
+#ifdef OPENGLACTIVE
+    /**
+     * Checks whether an entity's axis-aligned bounding box is strictly farther
+     * from coord than minDist, guarding against infinite/stale containers and
+     * floating-point ULP rounding near the boundary.
+     */
+    bool canCullByBoundingBox(const RS_Entity *e, const RS_Vector &coord, double minDist, bool strictLess) {
+        if (e == nullptr || minDist >= 1.0e100 || !std::isfinite(minDist)) {
+            return false;
+        }
+        const RS2::EntityType rtti = e->rtti();
+        if (rtti == RS2::EntityConstructionLine || rtti == RS2::EntityContainer) {
+            return false;
+        }
+        if (e->isContainer() && !static_cast<const RS_EntityContainer *>(e)->getAutoUpdateBorders()) {
+            return false;
+        }
+        const RS_Vector &minV = e->getMin();
+        const RS_Vector &maxV = e->getMax();
+        if (!minV.valid || !maxV.valid || minV.x > maxV.x || minV.y > maxV.y) {
+            return false;
+        }
+        if (!std::isfinite(minV.x) || !std::isfinite(minV.y) ||
+            !std::isfinite(maxV.x) || !std::isfinite(maxV.y)) {
+            return false;
+        }
+        const double maxDist = minDist + minDist * 1.0e-12 + 1.0e-9;
+        const double dx = (coord.x < minV.x) ? (minV.x - coord.x)
+                                             : ((coord.x > maxV.x) ? (coord.x - maxV.x) : 0.0);
+        if (strictLess ? (dx >= maxDist) : (dx > maxDist)) {
+            return true;
+        }
+        const double dy = (coord.y < minV.y) ? (minV.y - coord.y)
+                                             : ((coord.y > maxV.y) ? (coord.y - maxV.y) : 0.0);
+        if (strictLess ? (dy >= maxDist) : (dy > maxDist)) {
+            return true;
+        }
+        const double distSq = dx * dx + dy * dy;
+        const double maxDistSq = maxDist * maxDist;
+        return strictLess ? (distSq >= maxDistSq) : (distSq > maxDistSq);
+    }
+#endif
 
 // Find the nearest distance between the endpoints of an entity to a given point
     double endPointDistance(const RS_Vector &point, const RS_Entity &entity) {
@@ -1408,16 +1452,8 @@ RS_Vector RS_EntityContainer::getNearestEndpoint(
     for (auto en: m_entities) {
         if (en->getParent() == nullptr || !en->getParent()->ignoredOnModification()) {//no end point for Insert, text, Dim
 #ifdef OPENGLACTIVE
-            //Testing OPENGL - Fast AABB Bounding-Box Culling: lewati entitas yang kotaknya lebih jauh dari minDist saat ini
-            if (minDist < 1.0e100 && en->rtti() != RS2::EntityConstructionLine) {
-                const RS_Vector &minV = en->getMin();
-                const RS_Vector &maxV = en->getMax();
-                if (minV.valid && maxV.valid && minV.x <= maxV.x && minV.y <= maxV.y) {
-                    const double dx = (coord.x < minV.x) ? (minV.x - coord.x) : ((coord.x > maxV.x) ? (coord.x - maxV.x) : 0.0);
-                    if (dx >= minDist) continue;
-                    const double dy = (coord.y < minV.y) ? (minV.y - coord.y) : ((coord.y > maxV.y) ? (coord.y - maxV.y) : 0.0);
-                    if (dy >= minDist || (dx * dx + dy * dy) >= (minDist * minDist)) continue;
-                }
+            if (canCullByBoundingBox(en, coord, minDist, true)) {
+                continue;
             }
 #endif
             //            std::cout<<"find nearest for entity "<<i0<<std::endl;
@@ -1505,16 +1541,8 @@ RS_Vector RS_EntityContainer::getNearestMiddle(
             && !en->getParent()->ignoredSnap()
             ) {//no midle point for spline, text, Dim
 #ifdef OPENGLACTIVE
-            //Testing OPENGL - Fast AABB Bounding-Box Culling: lewati entitas yang kotaknya lebih jauh dari minDist saat ini
-            if (minDist < 1.0e100 && en->rtti() != RS2::EntityConstructionLine) {
-                const RS_Vector &minV = en->getMin();
-                const RS_Vector &maxV = en->getMax();
-                if (minV.valid && maxV.valid && minV.x <= maxV.x && minV.y <= maxV.y) {
-                    const double dx = (coord.x < minV.x) ? (minV.x - coord.x) : ((coord.x > maxV.x) ? (coord.x - maxV.x) : 0.0);
-                    if (dx >= minDist) continue;
-                    const double dy = (coord.y < minV.y) ? (minV.y - coord.y) : ((coord.y > maxV.y) ? (coord.y - maxV.y) : 0.0);
-                    if (dy >= minDist || (dx * dx + dy * dy) >= (minDist * minDist)) continue;
-                }
+            if (canCullByBoundingBox(en, coord, minDist, true)) {
+                continue;
             }
 #endif
             point = en->getNearestMiddle(coord, &curDist, middlePoints);
@@ -1698,16 +1726,8 @@ double RS_EntityContainer::getDistanceToPoint(
             if (level == RS2::ResolveAllButTextImage && e->rtti() == RS2::EntityImage) continue;
 
 #ifdef OPENGLACTIVE
-            //Testing OPENGL - Fast AABB Bounding-Box Culling: lewati perhitungan geometri mahal jika bounding box entitas > minDist
-            if (minDist < 1.0e100 && e->rtti() != RS2::EntityConstructionLine) {
-                const RS_Vector &minV = e->getMin();
-                const RS_Vector &maxV = e->getMax();
-                if (minV.valid && maxV.valid && minV.x <= maxV.x && minV.y <= maxV.y) {
-                    const double dx = (coord.x < minV.x) ? (minV.x - coord.x) : ((coord.x > maxV.x) ? (coord.x - maxV.x) : 0.0);
-                    if (dx > minDist) continue;
-                    const double dy = (coord.y < minV.y) ? (minV.y - coord.y) : ((coord.y > maxV.y) ? (coord.y - maxV.y) : 0.0);
-                    if (dy > minDist || (dx * dx + dy * dy) > (minDist * minDist)) continue;
-                }
+            if (canCullByBoundingBox(e, coord, minDist, false)) {
+                continue;
             }
 #endif
 
@@ -1967,6 +1987,8 @@ void RS_EntityContainer::mirror(const RS_Vector &axisPoint1, const RS_Vector &ax
             e->mirror(axisPoint1, axisPoint2);
             adjustBorders(e);
         }
+        if (m_autoUpdateBorders)
+            calculateBorders();
     }
 }
 
@@ -1996,6 +2018,9 @@ void RS_EntityContainer::stretch(
 
     // some entitiycontainers might need an update (e.g. RS_Leader):
     update();
+    if (m_autoUpdateBorders) {
+        calculateBorders();
+    }
 }
 
 
