@@ -56,8 +56,7 @@ void QG_FontBox::init() {
 
     connect(this, &QG_FontBox::activated,this, &QG_FontBox::slotFontChanged);
 
-    setCurrentIndex(0);
-    slotFontChanged(currentIndex());
+    setFont(QStringLiteral("standard"));
 }
 
 /**
@@ -65,8 +64,17 @@ void QG_FontBox::init() {
  */
 void QG_FontBox::setFont(const QString& fName) {
     RS_DEBUG->print("QG_FontBox::setFont %s\n", fName.toLatin1().data());
-    setItemText(currentIndex(),fName);
-    slotFontChanged(currentIndex());
+    int idx = fName.isEmpty() ? -1 : findText(fName, Qt::MatchFixedString);
+    if (idx == -1) {
+        idx = findText(QStringLiteral("standard"), Qt::MatchFixedString);
+    }
+    if (idx == -1 && count() > 0) {
+        idx = 0;
+    }
+    if (idx >= 0) {
+        setCurrentIndex(idx);
+        slotFontChanged(idx);
+    }
 }
 
 RS_Font* QG_FontBox::getFont() const{

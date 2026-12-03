@@ -143,7 +143,10 @@ void QG_DlgText::destroy() {
     if (m_isNew&&m_saveSettings) {
         LC_GROUP_GUARD("Draw");{
             LC_SET("TextHeight", leHeight->text());
-            LC_SET("TextFont", cbFont->currentText());
+            const QString fontName = cbFont->currentText();
+            if (!fontName.isEmpty()) {
+                LC_SET("TextFont", fontName);
+            }
             LC_SET("TextAlignmentT", getAlignment());
             LC_SET("TextWidthRelation", leWidthRel->text());
             LC_SET("TextStringT", teText->text());
@@ -179,10 +182,8 @@ void QG_DlgText::setEntity(RS_Text* t, bool isNew) {
             //default font depending on locale (RLZ-> check this: QLocale::system().name() returns "fr_FR")
             QByteArray iso = RS_System::localeToISO(QLocale::system().name().toLocal8Bit());
 //        QByteArray iso = RS_System::localeToISO( QTextCodec::locale() );
-            if (iso == "ISO8859-1") {
-                fon = LC_GET_STR("TextFont", "normallatin1");
-            } else if (iso == "ISO8859-2") {
-                fon = LC_GET_STR("TextFont", "normallatin2");
+            if (iso == "ISO8859-1" || iso == "ISO8859-2") {
+                fon = LC_GET_STR("TextFont", "standard");
             } else if (iso == "ISO8859-7") {
                 fon = LC_GET_STR("TextFont", "greekc");
             } else if (iso == "KOI8-U" || iso == "KOI8-R") {
@@ -190,11 +191,17 @@ void QG_DlgText::setEntity(RS_Text* t, bool isNew) {
             } else {
                 fon = LC_GET_STR("TextFont", "standard");
             }
+            if (fon.isEmpty()) {
+                fon = QStringLiteral("standard");
+            }
             height = LC_GET_STR("TextHeight", "1.0");
             def = LC_GET_STR("TextDefault", "1");
             alignment = LC_GET_STR("TextAlignmentT", "7");
             widthRelation = LC_GET_STR("TextWidthRelation", "1");
-            str = LC_GET_STR("TextStringT", "");
+            str = LC_GET_STR("TextStringT", tr("Text"));
+            if (str.isEmpty()) {
+                str = tr("Text");
+            }
             angle = LC_GET_STR("TextAngle", "0");
         }
     } else {
@@ -238,7 +245,8 @@ void QG_DlgText::setEntity(RS_Text* t, bool isNew) {
  */
 void QG_DlgText::updateEntity() {
     if (entity) {
-        entity->setStyle(cbFont->currentText());
+        const QString fontName = cbFont->currentText();
+        entity->setStyle(fontName.isEmpty() ? QStringLiteral("standard") : fontName);
         entity->setHeight(leHeight->text().toDouble());
         entity->setWidthRel(leWidthRel->text().toDouble());
 
@@ -426,7 +434,7 @@ int QG_DlgText::getAlignment() {
 }
 
 void QG_DlgText::setFont(const QString& f) {
-    cbFont->setCurrentIndex( cbFont->findText(f) );
+    cbFont->setFont(f);
     font = cbFont->getFont();
 //    defaultChanged(false);
 }

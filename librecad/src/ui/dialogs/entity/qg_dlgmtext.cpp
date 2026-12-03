@@ -137,7 +137,10 @@ void QG_DlgMText::destroy() {
         LC_GROUP_GUARD("Draw");
         {
             LC_SET("TextHeight", leHeight->text());
-            LC_SET("TextFont", cbFont->currentText());
+            const QString fontName = cbFont->currentText();
+            if (!fontName.isEmpty()) {
+                LC_SET("TextFont", fontName);
+            }
             LC_SET("TextDefault", (int) cbDefault->isChecked());
             LC_SET("TextAlignment", getAlignment());
             //RS_SETTINGS->writeEntry("/TextLetterSpacing", leLetterSpacing->text());
@@ -181,10 +184,8 @@ void QG_DlgMText::setEntity(RS_MText* t, bool isNew) {
             //default font depending on locale (RLZ-> check this: QLocale::system().name() returns "fr_FR")
             QByteArray iso = RS_System::localeToISO(QLocale::system().name().toLocal8Bit());
 //        QByteArray iso = RS_System::localeToISO( QTextCodec::locale() );
-            if (iso == "ISO8859-1") {
-                font = LC_GET_STR("TextFont", "normallatin1");
-            } else if (iso == "ISO8859-2") {
-                font = LC_GET_STR("TextFont", "normallatin2");
+            if (iso == "ISO8859-1" || iso == "ISO8859-2") {
+                font = LC_GET_STR("TextFont", "standard");
             } else if (iso == "ISO8859-7") {
                 font = LC_GET_STR("TextFont", "greekc");
             } else if (iso == "KOI8-U" || iso == "KOI8-R") {
@@ -192,13 +193,19 @@ void QG_DlgMText::setEntity(RS_MText* t, bool isNew) {
             } else {
                 font = LC_GET_STR("TextFont", "standard");
             }
+            if (font.isEmpty()) {
+                font = QStringLiteral("standard");
+            }
             height = LC_GET_STR("TextHeight", "1.0");
             def = LC_GET_STR("TextDefault", "1");
             alignment = LC_GET_STR("TextAlignment", "1");
             //letterSpacing = RS_SETTINGS->readEntry("/TextLetterSpacing", "0");
             //wordSpacing = RS_SETTINGS->readEntry("/TextWordSpacing", "0");
             lineSpacingFactor = LC_GET_STR("TextLineSpacingFactor", "1");
-            str = LC_GET_STR("TextString", "");
+            str = LC_GET_STR("TextString", tr("Text"));
+            if (str.isEmpty()) {
+                str = tr("Text");
+            }
             //shape = RS_SETTINGS->readEntry("/TextShape", "0");
             angle = LC_GET_STR("TextAngle", "0");
             //radius = RS_SETTINGS->readEntry("/TextRadius", "10");
@@ -299,7 +306,8 @@ void QG_DlgMText::updateEntity() {
     if (m_entity == nullptr)
         return;
 
-    m_entity->setStyle(cbFont->currentText());
+    const QString fontName = cbFont->currentText();
+    m_entity->setStyle(fontName.isEmpty() ? QStringLiteral("standard") : fontName);
     m_entity->setHeight(leHeight->text().toDouble());
 
     //fix for windows (causes troubles if locale returns en_us):
@@ -383,7 +391,7 @@ int QG_DlgMText::getAlignment() {
 }
 
 void QG_DlgMText::setFont(const QString& f) {
-    cbFont->setCurrentIndex( cbFont->findText(f) );
+    cbFont->setFont(f);
     m_font = cbFont->getFont();
     defaultChanged(false);
 }

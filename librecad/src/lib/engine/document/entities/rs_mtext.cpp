@@ -269,7 +269,7 @@ void RS_MText::update() {
   usedTextWidth = 0.0;
   usedTextHeight = 0.0;
 
-  RS_Font *font{RS_FONTLIST->requestFont(data.style)};
+  RS_Font *font{RS_FONTLIST->requestFont(data.style.isEmpty() ? QStringLiteral("standard") : data.style)};
   if (nullptr == font) {
     return;
   }
