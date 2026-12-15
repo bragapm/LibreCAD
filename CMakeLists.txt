@@ -856,6 +856,8 @@ set(SOURCES
         librecad/src/plugins/intern/qc_actiongetent.h
         librecad/src/plugins/intern/qc_actiongetpoint.cpp
         librecad/src/plugins/intern/qc_actiongetpoint.h
+        librecad/src/plugins/intern/qc_actiongetpickorwindow.cpp
+        librecad/src/plugins/intern/qc_actiongetpickorwindow.h
         librecad/src/plugins/intern/qc_actiongetrotate.cpp
         librecad/src/plugins/intern/qc_actiongetrotate.h
         librecad/src/plugins/intern/qc_actiongetselect.cpp

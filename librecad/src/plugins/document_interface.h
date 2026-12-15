@@ -636,6 +636,21 @@ public:
         Q_UNUSED(copyMode);
         return false;
     }
+
+    //! Select entities by click and/or by window in one interactive mode.
+    /*! Only lines and polylines on visible, unlocked layers can be picked.
+    * The selection of the document is cleared when the function returns.
+    * You must delete the returned Plug_Entity items when no more needed.
+    * \param sel a QList of pointers to Plug_Entity handled the selected entities.
+    * \param message an optional QString with prompt message.
+    * \return true if at least one entity was accepted by the user.
+    * \return false if canceled.
+    */
+    virtual bool getLinesByPickOrWindow(QList<Plug_Entity *> *sel, const QString& message = "") {
+        Q_UNUSED(sel);
+        Q_UNUSED(message);
+        return false;
+    }
 };
 
 

@@ -32,6 +32,7 @@
 #include "doc_plugin_interface.h"
 #include "intern/qc_actiongetent.h"
 #include "intern/qc_actiongetpoint.h"
+#include "intern/qc_actiongetpickorwindow.h"
 #include "intern/qc_actiongetrotate.h"
 #include "intern/qc_actiongetselect.h"
 #include "lc_actioncontext.h"
@@ -72,6 +73,7 @@
 #include "intern/qc_selectwindow.h"
 #include "rs_math.h"
 #include "rs_actionselectwindow.h"
+#include "rs_selection.h"
 #include "lc_graphicviewport.h"
 
 #include "rs_debug.h"
@@ -1580,6 +1582,39 @@ bool Doc_plugin_interface::getRotation(QList<qulonglong> *entityIds, QPointF *ba
         gView->killAllActions();
     }
     return status;
+}
+
+bool Doc_plugin_interface::getLinesByPickOrWindow(QList<Plug_Entity *> *sel, const QString& message){
+    const QList<RS2::EntityType> types{RS2::EntityLine, RS2::EntityPolyline};
+    auto a = std::make_shared<QC_ActionGetPickOrWindow>(m_actionContext, types);
+    if (!message.isEmpty()) {
+        a->setMessage(message);
+    }
+    gView->killAllActions();
+    gView->setCurrentAction(a);
+    QEventLoop ev;
+    while (!a->isCompleted()) {
+        ev.processEvents();
+        if (!gView->getEventHandler()->hasAction()) {
+            break;
+        }
+    }
+    if (!a->isCompleted()) {
+        // interrupted by another command, which may need the current selection
+        return false;
+    }
+
+    const bool accepted = !a->wasCanceled();
+    if (accepted) {
+        for (auto e: *doc) {
+            if (e->isSelected() && e->isVisible() && types.contains(e->rtti())) {
+                sel->append(reinterpret_cast<Plug_Entity*>(new Plugin_Entity(e, this)));
+            }
+        }
+    }
+    RS_Selection(*doc, gView->getViewPort()).selectAll(false);
+    gView->killAllActions();
+    return accepted;
 }
 
 bool Doc_plugin_interface::getAllEntities(QList<Plug_Entity *> *sel, bool visible){
