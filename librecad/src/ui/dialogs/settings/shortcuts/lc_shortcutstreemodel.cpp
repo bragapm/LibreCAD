@@ -161,7 +161,8 @@ QVariant LC_ShortcutsTreeModel::data(const QModelIndex &index, int role) const {
             case Qt::BackgroundRole:
                 if (mappingItem->isGroup()){  // background for virtual layer
 //                return options->virtualLayerBgColor;
-                    return QColor(0xf5f5f5);
+                    // translucent, so that the text stays readable with both light and dark themes
+                    return QColor(128, 128, 128, 48);
                 }
                 break;
 
@@ -182,7 +183,8 @@ QVariant LC_ShortcutsTreeModel::data(const QModelIndex &index, int role) const {
             }
             case Qt::ForegroundRole:{
                 if (mappingItem -> isMatched()){ // highlighting of items that are matched by filter regexpt
-                    return QColorConstants::Blue/*options->matchedItemColor*/ ;
+                    // medium blue, readable on both light and dark backgrounds
+                    return QColor(0x2E, 0x86, 0xF0);
                 }
 
                 if (mappingItem->hasCollision()){

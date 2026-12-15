@@ -488,7 +488,11 @@ void LC_LayoutView::keyReleaseEvent(QKeyEvent* e) {
 }
 
 void LC_LayoutView::resizeEvent(QResizeEvent* event) {
+    const bool pageFitted = isPageFitted();
     QG_GraphicView::resizeEvent(event);
+    if (pageFitted) {
+        handleZoomPage();
+    }
     redraw();
 }
 
@@ -556,8 +560,67 @@ bool LC_LayoutView::handleZoomWindow(const RS_Vector& v1, const RS_Vector& v2, b
 
 bool LC_LayoutView::handleZoomAuto(bool axis, bool /*keepAspectRatio*/) {
     validateActiveViewport();
-    if (!m_activeViewport) return false;
-    zoomAuto(axis);
+    if (m_activeViewport) {
+        zoomAuto(axis);
+        return true;
+    }
+
+    // Paper space: the paper should be visible together with everything placed on it
+    RS_Graphic* graphic = getViewPort()->getGraphic();
+    if (graphic == nullptr || m_paperSpace == nullptr) return false;
+    m_paperSpace->calculateBorders();
+    const RS_Vector min = RS_Vector::minimum(RS_Vector(0., 0.), m_paperSpace->getMin());
+    const RS_Vector max = RS_Vector::maximum(graphic->getPaperSize(), m_paperSpace->getMax());
+    return zoomToPaperArea(min, max);
+}
+
+/**
+ * Shows the whole paper. In layout, the paper is drawn 1:1 with its lower left corner at (0,0), so
+ * the print scale and insertion base of the model space must not be used there.
+ */
+bool LC_LayoutView::handleZoomPage() {
+    RS_Graphic* graphic = getViewPort()->getGraphic();
+    if (graphic == nullptr) return false;
+    if (zoomToPaperArea(RS_Vector(0., 0.), graphic->getPaperSize())) {
+        const LC_GraphicViewport* vport = getViewPort();
+        m_fittedFactor = vport->getFactor().x;
+        m_fittedOffsetX = vport->getOffsetX();
+        m_fittedOffsetY = vport->getOffsetY();
+    }
+    return true;
+}
+
+/**
+ * Fits the page the first time the layout is shown; later on, the zoom chosen by the user is kept.
+ */
+void LC_LayoutView::ensurePageFitted() {
+    if (m_fittedFactor <= 0.0) {
+        handleZoomPage();
+    }
+}
+
+bool LC_LayoutView::isPageFitted() const {
+    const LC_GraphicViewport* vport = getViewPort();
+    return m_fittedFactor > 0.0
+        && vport->getFactor().x == m_fittedFactor
+        && vport->getOffsetX() == m_fittedOffsetX
+        && vport->getOffsetY() == m_fittedOffsetY;
+}
+
+bool LC_LayoutView::zoomToPaperArea(const RS_Vector& min, const RS_Vector& max) {
+    constexpr int BORDER = 30; // px, keeps the paper edges visible
+    LC_GraphicViewport* vport = getViewPort();
+    const RS_Vector size = max - min;
+    if (!(size.x > 0.0) || !(size.y > 0.0)) return false;
+
+    const int width = vport->getWidth();
+    const int height = vport->getHeight();
+    const double factor = std::min(std::max(width - 2 * BORDER, 1) / size.x,
+                                   std::max(height - 2 * BORDER, 1) / size.y);
+    const RS_Vector center = (min + max) * 0.5;
+    vport->setOffsetAndFactor(static_cast<int>(std::lround(width * 0.5 - center.x * factor)),
+                              static_cast<int>(std::lround(height * 0.5 - center.y * factor)),
+                              factor);
     return true;
 }
 

@@ -44,6 +44,7 @@ public:
     virtual bool handleZoomWindow(const RS_Vector& v1, const RS_Vector& v2, bool keepAspectRatio) { return false; }
     virtual bool handleZoomAuto(bool axis, bool keepAspectRatio) { return false; }
     virtual bool handleZoomPrevious() { return false; }
+    virtual bool handleZoomPage() { return false; }
 };
 
 

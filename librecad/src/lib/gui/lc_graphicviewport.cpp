@@ -1079,6 +1079,7 @@ void LC_GraphicViewport::setGraphic(RS_Graphic *g) {
  */
  // fixme - ucs, potentially, these methods should live in some other place...
 void LC_GraphicViewport::zoomPage() {
+    if (m_zoomDelegate && m_zoomDelegate->handleZoomPage()) return;
     RS_DEBUG->print("RS_GraphicView::zoomPage");
     if (!container) {
         return;
@@ -1138,6 +1139,7 @@ void LC_GraphicViewport::zoomPage() {
 }
 
 void LC_GraphicViewport::zoomPageEx() {
+    if (m_zoomDelegate && m_zoomDelegate->handleZoomPage()) return;
     RS_DEBUG->print("RS_GraphicView::zoomPage");
     if (!container) {
         return;

@@ -43,6 +43,13 @@ namespace {
 // default paper size A4: 210x297 mm
 const RS_Vector g_paperSizeA4{210., 297.};
 
+// Paper smaller than this (in mm) can't be intended; it comes from corrupted settings or files
+constexpr double g_minPaperSizeMm = 1.0;
+
+bool isValidPaperSizeMm(const RS_Vector& size) {
+    return size.x >= g_minPaperSizeMm && size.y >= g_minPaperSizeMm;
+}
+
 // validate coordinates
 bool validCoordinate(double x){
     return x >= RS_MINDOUBLE && x <= RS_MAXDOUBLE;
@@ -415,8 +422,10 @@ void RS_Graphic::setIsoView(RS2::IsoGridViewType viewType){
  */
 void RS_Graphic::setUnit(RS2::Unit u) {
     // fixme - sand - add caching
-    setPaperSize(RS_Units::convert(getPaperSize(), getUnit(), u));
+    const RS_Vector paperSize = RS_Units::convert(getPaperSize(), getUnit(), u);
+    // the unit must be changed first, as setPaperSize() relies on it to save the default paper size in mm
     addVariable("$INSUNITS", (int)u, 70);
+    setPaperSize(paperSize);
 }
 
 /**
@@ -532,7 +541,7 @@ RS_Vector RS_Graphic::getPaperSize() const
         sY = LC_GET_STR("PaperSizeY", "0.0").toDouble(&okY);
     }
     RS_Vector def ;
-    if(okX&&okY && sX>RS_TOLERANCE && sY>RS_TOLERANCE) {
+    if(okX && okY && isValidPaperSizeMm({sX, sY})) {
         def=RS_Units::convert(RS_Vector(sX,sY),
                               RS2::Millimeter, getUnit());
     }else{
@@ -543,7 +552,8 @@ RS_Vector RS_Graphic::getPaperSize() const
     RS_Vector v1 = getVariableVector("$PLIMMIN", RS_Vector(0.0,0.0));
     RS_Vector v2 = getVariableVector("$PLIMMAX", def);
 
-    return v2-v1;
+    const RS_Vector size = v2 - v1;
+    return isValidPaperSizeMm(RS_Units::convert(size, getUnit(), RS2::Millimeter)) ? size : def;
 }
 
 /**

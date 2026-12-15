@@ -25,6 +25,7 @@ public:
     RS2::DrawingMode getDrawingMode() const;
     void initView() override;
     RS_Block* getPaperSpace() const { return m_paperSpace; }
+    void ensurePageFitted();
 
     void mouseDoubleClickEvent(QMouseEvent* e) override;
     void wheelEvent(QWheelEvent* e) override;
@@ -52,6 +53,13 @@ private:
     bool   m_isPanning  {false};
     QPoint m_panLastPos {};
 
+    // View transform set by the last page fit, used to keep the page fitted on resize until the user zooms or pans
+    double m_fittedFactor {0.0};
+    int m_fittedOffsetX {0};
+    int m_fittedOffsetY {0};
+
+    bool isPageFitted() const;
+    bool zoomToPaperArea(const RS_Vector& min, const RS_Vector& max);
     void panActiveViewport(int dx, int dy);
     void zoomActiveViewport(double zoomFactor, const QPointF& screenPt);
     void executeWithModelSpaceTransform(QMouseEvent* e, const std::function<void()>& func);
@@ -67,6 +75,7 @@ public:
     bool handleZoomWindow(const RS_Vector& v1, const RS_Vector& v2, bool keepAspectRatio) override;
     bool handleZoomAuto(bool axis, bool keepAspectRatio) override;
     bool handleZoomPrevious() override;
+    bool handleZoomPage() override;
 
 protected:
     virtual void addEditEntityEntry(QMouseEvent* event, QMenu& menu) override;

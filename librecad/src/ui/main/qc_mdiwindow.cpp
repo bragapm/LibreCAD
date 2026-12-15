@@ -198,6 +198,7 @@ void QC_MDIWindow::setupGraphicView(QWidget *parent, bool printPreview, LC_Actio
                             actionCtx->setEntityContainer(paperSpace);
                             actionCtx->setGraphicView(layoutV);
                             if (layoutV) {
+                                layoutV->ensurePageFitted();
                                 layoutV->redraw(RS2::RedrawAll);
                             }
                         }
