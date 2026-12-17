@@ -1381,6 +1381,8 @@ public:
     DRW_Viewport() {
         eType = DRW::VIEWPORT;
         vpstatus = 0;
+        vpID = 0;
+        viewHeight = 0.0;
         pswidth = 205;
         psheight = 156;
         centerPX = 128.5;

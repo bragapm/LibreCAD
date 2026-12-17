@@ -1113,7 +1113,12 @@ void QG_GraphicView::keyPressEvent(QKeyEvent * e){
     if (scroll) {
         getViewPort()->zoomScroll(direction);
     }
+    const bool idle = !getEventHandler()->hasAction();
     getEventHandler()->keyPressEvent(e);
+    if (idle && e->key() == Qt::Key_Escape) {
+        // the default action accepts Esc, but clearing the selection is up to the main window
+        e->ignore();
+    }
 }
 
 void QG_GraphicView::keyReleaseEvent(QKeyEvent * e){
@@ -1287,7 +1292,8 @@ void QG_GraphicView::layerActivated(RS_Layer *layer) {
     if (toActivated) {
         RS_EntityContainer *container = getContainer();
         RS_Graphic *graphic = getGraphic();
-        if (graphic != nullptr) {
+        // blocks have their own undo history, so they can't be modified via the one of the graphic
+        if (graphic != nullptr && container == graphic) {
             QList<RS_Entity *> clones;
 
             graphic->startUndoCycle();

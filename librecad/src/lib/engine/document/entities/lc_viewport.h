@@ -88,6 +88,10 @@ public:
                              double* dist = nullptr) const override;
 
     void draw(RS_Painter* painter) override;
+    /** Draws the plain border as it's printed, without the label and the selection/activation marks. */
+    void drawBorder(RS_Painter* painter);
+    /** Fits the model into the viewport, unless the user has panned or zoomed it. */
+    void updateAutoFit();
     void calculateBorders() override;
 
     //double getDistanceToPoint(const RS_Vector& coord, RS_Entity** entity = nullptr, RS2::ResolveLevel level = RS2::ResolveNone, double solidDist = RS_MAXDOUBLE) const override;

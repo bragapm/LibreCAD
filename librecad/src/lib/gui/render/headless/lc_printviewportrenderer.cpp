@@ -23,7 +23,9 @@
 #include "lc_printviewportrenderer.h"
 
 #include "lc_graphicviewport.h"
+#include "lc_viewport.h"
 #include "rs_entitycontainer.h"
+#include "rs_graphic.h"
 #include "rs_math.h"
 #include "rs_painter.h"
 
@@ -41,6 +43,66 @@ void LC_PrintViewportRenderer::doRender() {
     setupPainter(painter);
     RS_EntityContainer *container = viewport->getContainer();
     container->draw(painter);
+    drawLayoutViewports();
+}
+
+/**
+ * Draws the model in the viewports of the layout. Does nothing if the model itself is printed.
+ */
+void LC_PrintViewportRenderer::drawLayoutViewports() {
+    RS_EntityContainer *container = viewport->getContainer();
+    if (graphic == nullptr || container == graphic) {
+        return;
+    }
+    for (RS_Entity* e : *container) {
+        // deleted viewports stay in the container for undo, they are not visible
+        if (e->rtti() == RS2::EntityViewport && e->isVisible()) {
+            drawModelInLayoutViewport(*static_cast<LC_Viewport*>(e));
+        }
+    }
+}
+
+void LC_PrintViewportRenderer::drawModelInLayoutViewport(const LC_Viewport& layoutViewport) {
+    const double layoutFactor = viewport->getFactor().x;
+    const int layoutOffsetX = viewport->getOffsetX();
+    const int layoutOffsetY = viewport->getOffsetY();
+    const LC_Rect layoutClipRect = renderBoundingClipRect;
+    const double layoutPaperScale = paperScale;
+
+    const RS_Vector corner1 = layoutViewport.getCorner1();
+    const RS_Vector corner2 = layoutViewport.getCorner2();
+    const RS_Vector center = (corner1 + corner2) * 0.5;
+    const RS_Vector modelCenter = layoutViewport.getModelCenter();
+    const double modelScale = layoutViewport.getModelScale();
+
+    painter->save();
+    double x1, y1, x2, y2;
+    painter->toGui(corner1, x1, y1);
+    painter->toGui(corner2, x2, y2);
+    // intersect, so the page margins are still respected
+    painter->QPainter::setClipRect(QRectF(QPointF(x1, y1), QPointF(x2, y2)).normalized(), Qt::IntersectClip);
+
+    viewport->justSetOffsetAndFactor(RS_Math::round((center.x - modelScale * modelCenter.x) * layoutFactor + layoutOffsetX),
+                                     RS_Math::round((center.y - modelScale * modelCenter.y) * layoutFactor + layoutOffsetY),
+                                     modelScale * layoutFactor);
+    painter->setViewPort(viewport);
+    renderBoundingClipRect = prepareBoundingClipRect();
+    // keep line widths as they are on the paper, regardless of the viewport scale
+    paperScale = modelScale;
+    lastPaintEntityPen = RS_Pen{};
+    lastPaintEntityPen.setFlags(RS2::FlagInvalid);
+
+    for (RS_Entity* e : *graphic) {
+        renderEntity(painter, e);
+    }
+
+    viewport->justSetOffsetAndFactor(layoutOffsetX, layoutOffsetY, layoutFactor);
+    painter->setViewPort(viewport);
+    renderBoundingClipRect = layoutClipRect;
+    paperScale = layoutPaperScale;
+    lastPaintEntityPen = RS_Pen{};
+    lastPaintEntityPen.setFlags(RS2::FlagInvalid);
+    painter->restore();
 }
 
 
@@ -72,6 +134,14 @@ void LC_PrintViewportRenderer::renderEntity(RS_Painter *painter, RS_Entity *e) {
         return;
     }
     setPenForPrintingEntity(painter, e);
+    if (e->rtti() == RS2::EntityViewport) {
+        // only the border, the label is a screen hint
+        auto* layoutViewport = static_cast<LC_Viewport*>(e);
+        layoutViewport->drawBorder(painter);
+        layoutViewport->updateAutoFit();
+        lastPaintEntityPen.setFlags(RS2::FlagInvalid);
+        return;
+    }
     justDrawEntity(painter, e);
 }
 

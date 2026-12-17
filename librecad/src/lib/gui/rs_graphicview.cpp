@@ -487,7 +487,8 @@ RS_Graphic *RS_GraphicView::getGraphic() const {
         return static_cast<RS_Graphic *>(container);
     }
 
-    return nullptr;
+    // blocks (block editor, paper space of the layout) belong to the graphic too
+    return container != nullptr ? container->getGraphic() : nullptr;
 }
 
 RS_EntityContainer *RS_GraphicView::getContainer() const {

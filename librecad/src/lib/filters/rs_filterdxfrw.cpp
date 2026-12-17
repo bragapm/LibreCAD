@@ -1412,6 +1412,7 @@ void RS_FilterDXFRW::addViewport(const DRW_Viewport &data) {
     
     if (data.viewHeight > 1e-6) {
         vpData.modelScale = data.psheight / data.viewHeight;
+        vpData.isCustomView = true; // keep the saved view instead of fitting the model again
     } else {
         vpData.modelScale = 1.0;
     }

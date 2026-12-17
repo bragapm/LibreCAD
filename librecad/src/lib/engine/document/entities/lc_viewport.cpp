@@ -90,6 +90,23 @@ void LC_Viewport::draw(RS_Painter* painter) {
         painter->drawText(labelRect, Qt::AlignLeft | Qt::AlignTop, labelText, nullptr);
     }
 
+    updateAutoFit();
+}
+
+void LC_Viewport::drawBorder(RS_Painter* painter) {
+    painter->setPen(RS_Pen(painter->getPen().getColor(), RS2::Width00, RS2::SolidLine));
+
+    const RS_Vector& p1 = m_data.corner1;
+    const RS_Vector& p3 = m_data.corner2;
+    const RS_Vector p2(p3.x, p1.y);
+    const RS_Vector p4(p1.x, p3.y);
+    painter->drawLineWCS(p1, p2);
+    painter->drawLineWCS(p2, p3);
+    painter->drawLineWCS(p3, p4);
+    painter->drawLineWCS(p4, p1);
+}
+
+void LC_Viewport::updateAutoFit() {
     // Auto-fit calculations (rendering is now handled by LC_LayoutViewRenderer)
     if (m_modelGraphic != nullptr && !m_data.isCustomView) {
         m_modelGraphic->calculateBorders();

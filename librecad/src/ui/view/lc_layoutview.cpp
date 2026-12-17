@@ -16,29 +16,37 @@
 #include "rs_debug.h"
 #include "rs_actionselectsingle.h"
 #include "rs_eventhandler.h"
+#include "rs_selection.h"
 #include <cmath>
 
 LC_LayoutView::LC_LayoutView(QWidget* parent, RS_Document* doc, LC_ActionContext* actionContext)
     : QG_GraphicView(parent, doc, actionContext)
     , m_layoutActionContext(actionContext)
     , m_document(doc) {
-    RS_Graphic* graphic = dynamic_cast<RS_Graphic*>(doc);
-    if (graphic) {
-        RS_BlockList* blockList = graphic->getBlockList();
-        RS_Block* paperSpace = nullptr;
-        for(auto block : *blockList) {
-            if(block && block->getName() == "*Paper_Space") {
-                paperSpace = block;
-                break;
-            }
-        }
-        if (!paperSpace) {
-            paperSpace = new RS_Block(graphic, RS_BlockData("*Paper_Space", RS_Vector(0,0), false));
-            graphic->addBlock(paperSpace);
-        }
+    bindPaperSpace();
+    if (m_paperSpace) {
+        m_layoutActionContext->setEntityContainer(m_paperSpace);
+    }
+}
+
+/**
+ * Makes the view show the paper space block of the document, creating the block if it is missing.
+ * Loading a file or template replaces all blocks, so this has to be repeated after that.
+ */
+void LC_LayoutView::bindPaperSpace() {
+    auto* graphic = dynamic_cast<RS_Graphic*>(m_document);
+    if (graphic == nullptr) return;
+
+    RS_Block* paperSpace = graphic->findBlock("*Paper_Space");
+    if (paperSpace == nullptr) {
+        paperSpace = new RS_Block(graphic, RS_BlockData("*Paper_Space", RS_Vector(0,0), false));
+        graphic->addBlock(paperSpace);
+    }
+    if (paperSpace != m_paperSpace) {
+        m_activeViewport = nullptr; // belonged to the previous block
+        m_isPanning = false;
         m_paperSpace = paperSpace;
         setContainer(m_paperSpace);
-        m_layoutActionContext->setEntityContainer(m_paperSpace);
     }
 }
 
@@ -431,36 +439,30 @@ void LC_LayoutView::wheelEvent(QWheelEvent* e) {
     QG_GraphicView::wheelEvent(e);
 }
 
+/**
+ * Leaves the active viewport and clears the selection in both paper and model space, as
+ * model entities could be selected through the viewport.
+ */
+void LC_LayoutView::switchToDefaultAction() {
+    if (m_activeViewport) {
+        m_activeViewport->setActive(false);
+        m_activeViewport = nullptr;
+        m_isPanning = false;
+    }
+    if (m_document) {
+        RS_Selection(*m_document, getViewPort()).selectAll(false);
+    }
+    QG_GraphicView::switchToDefaultAction();
+    m_layoutActionContext->setEntityContainer(m_paperSpace);
+}
+
 void LC_LayoutView::keyPressEvent(QKeyEvent* e) {
     validateActiveViewport();
     
     if (e->key() == Qt::Key_Escape) {
-        bool changed = false;
-
-        // 1. Deactivate active viewport if any
-        if (m_activeViewport) {
-            m_activeViewport->setActive(false);
-            m_activeViewport = nullptr;
-            m_isPanning = false;
-            m_layoutActionContext->setEntityContainer(m_paperSpace);
-            changed = true;
-        }
-
-        // 2. Deselect any selected viewports in paper space
-        if (m_paperSpace) {
-            for (auto* entity : *m_paperSpace) {
-                if (entity && entity->rtti() == RS2::EntityViewport && entity->isSelected()) {
-                    entity->setSelected(false);
-                    changed = true;
-                }
-            }
-        }
-
-        if (changed) {
-            redraw(RS2::RedrawAll);
-            e->accept();
-            return;
-        }
+        // If not consumed by a running action, it reaches the main window, which calls switchToDefaultAction()
+        QG_GraphicView::keyPressEvent(e);
+        return;
     }
 
     if (m_activeViewport) {

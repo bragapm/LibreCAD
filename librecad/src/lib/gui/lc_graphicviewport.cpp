@@ -27,6 +27,7 @@
 #include "lc_linemath.h"
 #include "lc_overlayentitiescontainer.h"
 #include "lc_undoablerelzero.h"
+#include "rs_block.h"
 #include "rs_debug.h"
 #include "rs_dialogfactory.h"
 #include "rs_dialogfactoryinterface.h"
@@ -1084,6 +1085,9 @@ void LC_GraphicViewport::zoomPage() {
     if (!container) {
         return;
     }
+    if (zoomPaperSpacePage()) {
+        return;
+    }
 
     RS_Graphic *graphic = container->getGraphic();
     if (!graphic) {
@@ -1142,6 +1146,9 @@ void LC_GraphicViewport::zoomPageEx() {
     if (m_zoomDelegate && m_zoomDelegate->handleZoomPage()) return;
     RS_DEBUG->print("RS_GraphicView::zoomPage");
     if (!container) {
+        return;
+    }
+    if (zoomPaperSpacePage()) {
         return;
     }
 
@@ -1206,6 +1213,34 @@ void LC_GraphicViewport::zoomPageEx() {
 
     LC_LOG<<"LC_GraphicViewport::"<<__func__<<"(): end normally";
     fireViewportChanged();
+}
+
+/**
+ * Fits the paper of the layout in the view. The layout is the paper itself (1:1), so the paper scale and
+ * the insertion base of the model don't apply.
+ * @return false if the view doesn't show the layout
+ */
+bool LC_GraphicViewport::zoomPaperSpacePage() {
+    auto* block = dynamic_cast<RS_Block*>(container);
+    RS_Graphic* g = container->getGraphic();
+    if (block == nullptr || g == nullptr || block->getName() != "*Paper_Space") {
+        return false;
+    }
+    RS2::Unit unit = g->getUnit();
+    RS_Vector margins{RS_Units::convert(g->getMarginLeft() + g->getMarginRight(), RS2::Millimeter, unit),
+                      RS_Units::convert(g->getMarginTop() + g->getMarginBottom(), RS2::Millimeter, unit)};
+    RS_Vector paperSize = g->getPrintAreaSize(true) + margins;
+    if (paperSize.x < RS_TOLERANCE || paperSize.y < RS_TOLERANCE) {
+        return false;
+    }
+    double fit = std::min((getWidth() - borderLeft - borderRight) / paperSize.x,
+                          (getHeight() - borderTop - borderBottom) / paperSize.y);
+    if (!zoomFrozen && fit > 0.) {
+        factor.x = fit;
+        factor.y = fit;
+    }
+    centerOffsetXandY(RS_Vector(0., 0.), paperSize);
+    return true;
 }
 
 void LC_GraphicViewport::clearOverlayEntitiesContainer(RS2::OverlayGraphics overlayType) {

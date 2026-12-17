@@ -164,6 +164,11 @@ void QC_MDIWindow::setupGraphicView(QWidget *parent, bool printPreview, LC_Actio
         setWidget(m_tabWidget);
 
         connect(m_tabWidget, &QTabWidget::currentChanged, this, [this](int index) {
+            if (index == 1) {
+                if (auto* layoutV = dynamic_cast<LC_LayoutView*>(m_layoutView)) {
+                    layoutV->bindPaperSpace();
+                }
+            }
             auto receiver = QC_ApplicationWindow::getAppWindow().get();
             if (receiver) {
                 receiver->slotWindowActivatedForced(this);
@@ -178,30 +183,12 @@ void QC_MDIWindow::setupGraphicView(QWidget *parent, bool printPreview, LC_Actio
                         lView->setDefaultAction(new RS_ActionLayoutView(actionCtx));
                         lView->getDefaultAction()->init(0);
                     }
-                    RS_Graphic* graphic = dynamic_cast<RS_Graphic*>(m_document);
-                    if (graphic) {
-                        RS_BlockList* blockList = graphic->getBlockList();
-                        RS_Block* paperSpace = nullptr;
-                        for(auto block : *blockList) {
-                            if(block && block->getName() == "*Paper_Space") {
-                                paperSpace = block;
-                                break;
-                            }
-                        }
-                        if(!paperSpace) {
-                            paperSpace = new RS_Block(graphic, RS_BlockData("*Paper_Space", RS_Vector(0,0), false));
-                            graphic->addBlock(paperSpace);
-                        }
-                        if (paperSpace && m_layoutView) {
-                            auto* layoutV = dynamic_cast<LC_LayoutView*>(m_layoutView);
-                            m_document->setGraphicView(layoutV);
-                            actionCtx->setEntityContainer(paperSpace);
-                            actionCtx->setGraphicView(layoutV);
-                            if (layoutV) {
-                                layoutV->ensurePageFitted();
-                                layoutV->redraw(RS2::RedrawAll);
-                            }
-                        }
+                    if (lView && lView->getPaperSpace()) {
+                        m_document->setGraphicView(lView);
+                        actionCtx->setEntityContainer(lView->getPaperSpace());
+                        actionCtx->setGraphicView(lView);
+                        lView->ensurePageFitted();
+                        lView->redraw(RS2::RedrawAll);
                     }
                 } else { // Model tab
                     // Restore action context and document to model space

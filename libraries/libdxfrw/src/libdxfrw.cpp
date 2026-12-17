@@ -1441,6 +1441,8 @@ bool dxfRW::writeViewport(DRW_Viewport *ent) {
     writer->writeInt16(69, ent->vpID);
     writer->writeDouble(12, ent->centerPX);//RLZ: verify if exist in V12
     writer->writeDouble(22, ent->centerPY);//RLZ: verify if exist in V12
+    if (ent->viewHeight > 0.0)
+        writer->writeDouble(45, ent->viewHeight);
     return true;
 }
 

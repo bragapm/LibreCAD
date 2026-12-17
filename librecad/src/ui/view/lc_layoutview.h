@@ -25,7 +25,9 @@ public:
     RS2::DrawingMode getDrawingMode() const;
     void initView() override;
     RS_Block* getPaperSpace() const { return m_paperSpace; }
+    void bindPaperSpace();
     void ensurePageFitted();
+    void switchToDefaultAction() override;
 
     void mouseDoubleClickEvent(QMouseEvent* e) override;
     void wheelEvent(QWheelEvent* e) override;

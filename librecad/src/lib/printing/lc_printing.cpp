@@ -35,6 +35,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "lc_printviewportrenderer.h"
 #include "qc_mdiwindow.h"
 #include "qg_graphicview.h"
+#include "rs_block.h"
 #include "rs_debug.h"
 #include "rs_painter.h"
 #include "rs_settings.h"
@@ -91,6 +92,16 @@ QString setFileNameColor(QPrinter& printer, RS_Graphic& graphic)
     LC_GROUP_GUARD("Print");
     printer.setColorMode((QPrinter::ColorMode) LC_GET_INT("ColorMode", (int) QPrinter::Color));
     return pdfFileName;
+}
+
+/**
+ * @brief getPaperSpace - the layout (paper space) shown by the print preview
+ * @returns RS_Block* - the paper space, or nullptr if the preview shows the model
+ */
+RS_Block* getPaperSpace(const QC_MDIWindow& mdiWindow)
+{
+    auto* block = dynamic_cast<RS_Block*>(mdiWindow.getGraphicView()->getContainer());
+    return block != nullptr && block->getName() == "*Paper_Space" ? block : nullptr;
 }
 }
 
@@ -280,7 +291,13 @@ void LC_Printing::Print(QC_MDIWindow &mdiWindow, PrinterType printerType)
                             printerHeight - (margins.top() + margins.bottom()) * printerFy);
 
         LC_GraphicViewport viewport;
-        viewport.setContainer(graphic);
+        // print what the preview shows: either the model or the layout
+        RS_Block* paperSpace = getPaperSpace(mdiWindow);
+        if (paperSpace != nullptr) {
+            viewport.setContainer(paperSpace);
+        } else {
+            viewport.setContainer(graphic);
+        }
         viewport.setBorders(0, 0, 0, 0);
         viewport.setSize(printerWidth, printerHeight);
 
@@ -298,13 +315,15 @@ void LC_Printing::Print(QC_MDIWindow &mdiWindow, PrinterType printerType)
 
         double f = (fx + fy) / 2.0;
 
-        double scale = graphic->getPaperScale();
+        // the paper scale and the insertion base place the model on the paper, the layout is the paper itself (1:1)
+        double scale = paperSpace != nullptr ? 1.0 : graphic->getPaperScale();
         double factor = f * scale;
 
         //RS_DEBUG->print(RS_Debug::D_ERROR, "PaperSize=(%d, %d)\n",printer.widthMM(), printer.heightMM());
 
-        double baseX = graphic->getPaperInsertionBase().x;
-        double baseY = graphic->getPaperInsertionBase().y;
+        RS_Vector insertionBase = paperSpace != nullptr ? RS_Vector(0., 0.) : graphic->getPaperInsertionBase();
+        double baseX = insertionBase.x;
+        double baseY = insertionBase.y;
 
         int numX = graphic->getPagesNumHoriz();
         int numY = graphic->getPagesNumVert();

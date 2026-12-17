@@ -1351,7 +1351,7 @@ void QC_ApplicationWindow::openPrintPreview(QC_MDIWindow *parent){
                 // prevents displaying empty paper (when drawing is actually
                 // outside the paper and the preview window) and displays
                 // full drawing and smaller paper inside it.
-                if (bigger && fixed) {
+                if (!isPaperSpace && bigger && fixed) {
                     RS_DEBUG->print("%s: don't call zoomPage()", __func__);
                 } else {
                     RS_DEBUG->print("%s: call zoomPage()", __func__);

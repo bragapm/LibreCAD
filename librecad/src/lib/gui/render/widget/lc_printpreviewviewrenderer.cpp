@@ -217,6 +217,14 @@ void LC_PrintPreviewViewRenderer::renderEntity(RS_Painter *painter, RS_Entity *e
 
     // set pen (color):
     setPenForPrintingEntity(painter, e);
+    if (e->rtti() == RS2::EntityViewport) {
+        // as printed: only the border, the label is a screen hint
+        auto* layoutViewport = static_cast<LC_Viewport*>(e);
+        layoutViewport->drawBorder(painter);
+        layoutViewport->updateAutoFit();
+        lastPaintEntityPen.setFlags(RS2::FlagInvalid);
+        return;
+    }
     justDrawEntity(painter, e);
 }
 
@@ -339,6 +347,8 @@ void LC_PrintPreviewViewRenderer::drawLayerEntitiesOver(RS_Painter *painter) {
         if (entity && entity->rtti() == RS2::EntityViewport) {
             LC_Viewport* vp = dynamic_cast<LC_Viewport*>(entity);
             if (!vp) continue;
+            // deleted viewports and their previous versions stay in the container for undo
+            if (vp->isUndone() || !vp->isVisible()) continue;
 
             painter->save();
 
@@ -369,6 +379,10 @@ void LC_PrintPreviewViewRenderer::drawLayerEntitiesOver(RS_Painter *painter) {
             LC_Rect oldClipRect = renderBoundingClipRect;
             renderBoundingClipRect = prepareBoundingClipRect();
 
+            // as printed: line widths are the ones on the paper, regardless of the viewport scale
+            double oldPaperScale = m_paperScale;
+            m_paperScale = vpScale;
+
             bool oldDrawSelectedOnly = painter->shouldDrawSelected();
 
             painter->setDrawSelectedOnly(false);
@@ -393,6 +407,7 @@ void LC_PrintPreviewViewRenderer::drawLayerEntitiesOver(RS_Painter *painter) {
 
             painter->setDrawSelectedOnly(oldDrawSelectedOnly);
             renderBoundingClipRect = oldClipRect;
+            m_paperScale = oldPaperScale;
             
             viewport->justSetOffsetAndFactor(oldOffsetX, oldOffsetY, oldFactor.x);
             painter->setViewPort(viewport); 

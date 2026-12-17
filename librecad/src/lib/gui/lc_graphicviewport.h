@@ -68,6 +68,7 @@ public:
     int getOffsetY() const {return offsetY;}
     void setOffsetX(int ox);
     void setOffsetY(int oy);
+    bool zoomPaperSpacePage();
     void centerOffsetXandY(const RS_Vector& containerMin, const RS_Vector& constinerSize);
     void centerOffsetX(const RS_Vector& containerMin, const RS_Vector& constinerSize);
     void centerOffsetY(const RS_Vector& containerMin, const RS_Vector& containerSize);

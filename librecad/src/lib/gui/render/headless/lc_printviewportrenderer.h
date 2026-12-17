@@ -26,6 +26,7 @@
 #include "lc_graphicviewportrenderer.h"
 
 class QPaintDevice;
+class LC_Viewport;
 
 class LC_PrintViewportRenderer :public LC_GraphicViewportRenderer{
 public:
@@ -49,6 +50,8 @@ protected:
     double paperScale = 1.0;
     RS2::DrawingMode drawingMode = RS2::DrawingMode::ModeAuto;
     void setPenForPrintingEntity(RS_Painter *painter, RS_Entity *e);
+    void drawLayoutViewports();
+    void drawModelInLayoutViewport(const LC_Viewport& layoutViewport);
     void doRender() override;
 };
 
