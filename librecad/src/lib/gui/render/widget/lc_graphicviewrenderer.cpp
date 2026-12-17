@@ -225,6 +225,12 @@ void LC_GraphicViewRenderer::renderEntity(RS_Painter *painter, RS_Entity *e) {
                 }
                 break;
 
+            // 8. Entitas Titik (Point)
+            case RS2::EntityPoint:
+                // Bounding box titik selalu 0x0, tetapi simbolnya digambar dengan ukuran layar tetap (PDMODE/PDSIZE).
+                // Jangan di-cull, agar titik (mis. penanda error topologi dari plugin) tetap terlihat di Model.
+                break;
+
             default:
                 // Fallback untuk entitas geometri lainnya yang berukuran sub-pixel (< 0.5 piksel)
                 if (uiW < 0.5 && uiH < 0.5) {

@@ -727,6 +727,8 @@ void Plugin_Entity::updateData(QHash<int, QVariant> *data){
         }else{
             pl->setClosed(false);
         }
+        // clone() resets the borders of the polyline; without valid borders the view culls it as off-screen
+        pl->calculateBorders();
         break;}
     case RS2::EntityVertex:
         break;
